@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 English Vocabulary Game - 2B</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B35;
+            --secondary: #00D9FF;
+            --success: #00E676;
+            --danger: #FF1744;
+            --dark: #1A1A2E;
+            --darker: #0F0F1A;
+            --light: #F0F0F0;
+            --purple: #7B2CBF;
+            --yellow: #FFD600;
+            --gradient-bg: linear-gradient(135deg, #1A1A2E 0%, #16213E 50%, #0F3460 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--gradient-bg);
+            min-height: 100vh;
+            color: var(--light);
+            overflow-x: hidden;
+        }
+
+        .bg-animation {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%; height: 200%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(123, 44, 191, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 217, 255, 0.15) 0%, transparent 50%);
+            animation: bgMove 20s ease-in-out infinite;
+        }
+
+        @keyframes bgMove {
+            0%, 100% { transform: translate(-10%, -10%); }
+            50% { transform: translate(10%, 10%); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-family: 'Fredoka One', cursive;
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            background: linear-gradient(135deg, var(--primary), var(--yellow), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 5px;
+        }
+
+        .header p { color: rgba(255,255,255,0.7); font-size: 1rem; }
+
+        .score-board {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .score-item {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 10px 25px;
+            text-align: center;
+        }
+
+        .score-item .label { font-size: 0.8rem; color: rgba(255,255,255,0.6); }
+        .score-item .value { font-family: 'Press Start 2P', cursive; font-size: 1.2rem; color: var(--secondary); }
+        .score-item.correct .value { color: var(--success); }
+        .score-item.wrong .value { color: var(--danger); }
+
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            padding: 20px 0;
+        }
+
+        .level-card {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .level-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 15px 40px rgba(255,107,53,0.2);
+        }
+
+        .level-card .number {
+            position: absolute;
+            top: 15px; right: 15px;
+            width: 35px; height: 35px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+        }
+
+        .level-card .icon { font-size: 2.5rem; margin-bottom: 10px; }
+        .level-card h3 { font-size: 1.1rem; margin-bottom: 8px; color: var(--yellow); }
+        .level-card p { font-size: 0.85rem; color: rgba(255,255,255,0.6); }
+        .level-card .type-badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 5px 12px;
+            background: rgba(0,217,255,0.2);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: var(--secondary);
+        }
+
+        .game-section {
+            display: none;
+            background: rgba(255,255,255,0.03);
+            border-radius: 25px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .game-section.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .game-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.4rem;
+            color: var(--yellow);
+        }
+
+        .back-btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            color: white;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover { background: rgba(255,255,255,0.2); }
+
+        .info-box {
+            background: rgba(255,214,0,0.1);
+            border: 2px solid rgba(255,214,0,0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            line-height: 1.8;
+            font-size: 1.05rem;
+        }
+
+        .clickable-word {
+            color: var(--yellow);
+            cursor: pointer;
+            border-bottom: 1px dashed var(--yellow);
+        }
+
+        .clickable-word:hover { background: rgba(255,214,0,0.2); }
+
+        .speaker-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--yellow);
+            color: var(--dark);
+            border: none;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        .progress-container { margin-bottom: 20px; }
+        .progress-bar {
+            height: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success), var(--secondary));
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        .progress-text {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.6);
+        }
+
+        /* Unscramble Section */
+        .unscramble-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .unscramble-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .scrambled-word {
+            font-size: 1.3rem;
+            color: var(--primary);
+            font-weight: 800;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .unscramble-hint {
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .unscramble-input {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 10px;
+            color: white;
+            font-family: 'Nunito', sans-serif;
+            font-size: 1.1rem;
+            text-transform: lowercase;
+        }
+
+        .unscramble-input:focus { outline: none; border-color: var(--secondary); }
+        .unscramble-input.correct { border-color: var(--success); background: rgba(0,230,118,0.1); }
+        .unscramble-input.wrong { border-color: var(--danger); background: rgba(255,23,68,0.1); }
+
+        /* Answer Bank */
+        .answer-bank {
+            background: rgba(123,44,191,0.2);
+            border: 2px solid rgba(123,44,191,0.4);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .answer-bank h4 { color: var(--purple); margin-bottom: 15px; }
+
+        .answer-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .answer-chip {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, var(--purple), #9C27B0);
+            border-radius: 25px;
+            cursor: grab;
+            font-weight: 600;
+            transition: all 0.3s;
+            user-select: none;
+        }
+
+        .answer-chip:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(123,44,191,0.4);
+        }
+
+        .answer-chip.used {
+            opacity: 0.3;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        /* Sentence Items */
+        .sentence-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .sentence-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sentence-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .sentence-blank {
+            display: inline-block;
+            min-width: 120px;
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.1);
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 8px;
+            text-align: center;
+            margin: 0 5px;
+            transition: all 0.3s;
+            vertical-align: middle;
+        }
+
+        .sentence-blank.drag-over {
+            border-color: var(--secondary);
+            background: rgba(0,217,255,0.2);
+        }
+
+        .sentence-blank.filled {
+            border-style: solid;
+            border-color: var(--purple);
+            background: rgba(123,44,191,0.2);
+        }
+
+        .sentence-blank.correct {
+            border-color: var(--success);
+            background: rgba(0,230,118,0.2);
+        }
+
+        .sentence-blank .remove-btn {
+            background: rgba(255,23,68,0.5);
+            border: none;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-left: 8px;
+            font-size: 0.7rem;
+            display: none;
+            vertical-align: middle;
+        }
+
+        .sentence-blank.filled .remove-btn { display: inline-flex; align-items: center; justify-content: center; }
+        .sentence-blank.correct .remove-btn { display: none; }
+
+        /* Match Section */
+        .match-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .match-container { grid-template-columns: 1fr; }
+        }
+
+        .match-column {
+            background: rgba(255,255,255,0.03);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .match-column h4 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--secondary);
+        }
+
+        .match-item {
+            background: linear-gradient(135deg, rgba(255,107,53,0.3), rgba(255,107,53,0.1));
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: grab;
+            transition: all 0.3s;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .match-item:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 20px rgba(255,107,53,0.3);
+        }
+
+        .match-item.matched {
+            background: linear-gradient(135deg, rgba(0,230,118,0.3), rgba(0,230,118,0.1));
+            border-color: var(--success);
+            cursor: default;
+            opacity: 0.8;
+        }
+
+        .match-drop {
+            background: rgba(255,255,255,0.05);
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            min-height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s;
+        }
+
+        .match-drop .verb {
+            color: var(--yellow);
+            font-weight: 700;
+        }
+
+        .match-drop .completion {
+            color: var(--secondary);
+        }
+
+        .match-drop.drag-over {
+            border-color: var(--secondary);
+            background: rgba(0,217,255,0.1);
+        }
+
+        .match-drop.matched {
+            border-style: solid;
+            border-color: var(--success);
+            background: rgba(0,230,118,0.1);
+        }
+
+        /* Robot */
+        .robot-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 120px;
+            height: 180px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 20px;
+            padding: 10px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        @media (max-width: 768px) {
+            .robot-container { display: none; }
+        }
+
+        .robot-container .title {
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--secondary);
+            margin-bottom: 5px;
+        }
+
+        .robot-display {
+            position: relative;
+            width: 100px;
+            height: 140px;
+            margin: 0 auto;
+        }
+
+        .robot-part {
+            position: absolute;
+            opacity: 0.2;
+            filter: grayscale(100%);
+            transition: all 0.5s;
+        }
+
+        .robot-part.active {
+            opacity: 1;
+            filter: grayscale(0%);
+            animation: partGlow 0.5s ease;
+        }
+
+        @keyframes partGlow {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .robot-part.explode { animation: explode 0.8s ease forwards; }
+
+        @keyframes explode {
+            0% { transform: scale(1) rotate(0); opacity: 1; }
+            100% { transform: scale(0) rotate(360deg) translateY(-50px); opacity: 0; }
+        }
+
+        .r-head { width: 40px; height: 40px; left: 30px; top: 0; }
+        .r-body { width: 50px; height: 50px; left: 25px; top: 38px; }
+        .r-arm-l { width: 20px; height: 40px; left: 5px; top: 42px; }
+        .r-arm-r { width: 20px; height: 40px; right: 5px; top: 42px; }
+        .r-leg-l { width: 18px; height: 45px; left: 28px; top: 85px; }
+        .r-leg-r { width: 18px; height: 45px; right: 28px; top: 85px; }
+        .r-antenna { width: 15px; height: 20px; left: 42px; top: -18px; }
+        .r-heart { width: 20px; height: 20px; left: 40px; top: 52px; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.show { display: flex; }
+
+        .modal-content {
+            background: var(--dark);
+            border-radius: 25px;
+            padding: 40px;
+            text-align: center;
+            max-width: 500px;
+            border: 2px solid var(--primary);
+            animation: modalPop 0.4s ease;
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            font-family: 'Fredoka One', cursive;
+            font-size: 2rem;
+            color: var(--success);
+            margin-bottom: 15px;
+        }
+
+        .modal-content .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 25px 0;
+        }
+
+        .modal-content .stat-value {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.5rem;
+            color: var(--yellow);
+        }
+
+        .modal-content .stat-label { font-size: 0.9rem; color: rgba(255,255,255,0.6); }
+
+        .modal-btn {
+            padding: 15px 35px;
+            margin: 10px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-btn.primary {
+            background: linear-gradient(135deg, var(--primary), var(--yellow));
+            color: var(--dark);
+        }
+
+        .modal-btn.secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .modal-btn:hover { transform: scale(1.05); }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-weight: 700;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.success { background: var(--success); color: var(--dark); }
+        .toast.error { background: var(--danger); color: white; }
+
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            z-index: 2000;
+            animation: confettiFall 3s linear forwards;
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(-100vh) rotate(0); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .hint-box {
+            background: rgba(123,44,191,0.2);
+            border-left: 4px solid var(--purple);
+            border-radius: 0 10px 10px 0;
+            padding: 15px;
+            margin-top: 10px;
+            font-style: italic;
+            display: none;
+        }
+
+        .hint-box.show { display: block; animation: fadeIn 0.3s ease; }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="container">
+        <header class="header">
+            <h1>🤖 English Vocabulary Game</h1>
+            <p>Unit 2B • Learn vocabulary, build the robot!</p>
+        </header>
+
+        <div class="score-board">
+            <div class="score-item correct">
+                <div class="label">Correct ✓</div>
+                <div class="value" id="correctScore">0</div>
+            </div>
+            <div class="score-item">
+                <div class="label">Robot 🤖</div>
+                <div class="value" id="robotParts">0/8</div>
+            </div>
+            <div class="score-item wrong">
+                <div class="label">Wrong ✗</div>
+                <div class="value" id="wrongScore">0</div>
+            </div>
+        </div>
+
+        <!-- Level Selection -->
+        <div id="levelSelect">
+            <div class="levels-grid">
+                <div class="level-card" onclick="startLevel(1)">
+                    <div class="number">1</div>
+                    <div class="icon">🔤</div>
+                    <h3>Unscramble the Words</h3>
+                    <p>Find the correct words from scrambled letters.</p>
+                    <span class="type-badge">⌨️ Type the Answer</span>
+                </div>
+                <div class="level-card" onclick="startLevel(2)">
+                    <div class="number">2</div>
+                    <div class="icon">✍️</div>
+                    <h3>Complete the Sentences (A)</h3>
+                    <p>Use the unscrambled words to complete sentences.</p>
+                    <span class="type-badge">🎯 Drag & Drop</span>
+                </div>
+                <div class="level-card" onclick="startLevel(3)">
+                    <div class="number">3</div>
+                    <div class="icon">📝</div>
+                    <h3>Word Bank Sentences (B)</h3>
+                    <p>Complete sentences with the given words.</p>
+                    <span class="type-badge">🎯 Drag & Drop</span>
+                </div>
+                <div class="level-card" onclick="startLevel(4)">
+                    <div class="number">4</div>
+                    <div class="icon">🔗</div>
+                    <h3>Match the Phrases</h3>
+                    <p>Match verbs with their correct endings.</p>
+                    <span class="type-badge">🎯 Drag & Drop</span>
+                </div>
+                <div class="level-card" onclick="startLevel(5)">
+                    <div class="number">5</div>
+                    <div class="icon">💬</div>
+                    <h3>Complete with Activities</h3>
+                    <p>Fill in the blanks with activity words.</p>
+                    <span class="type-badge">🎯 Drag & Drop</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Level 1: Unscramble -->
+        <div class="game-section" id="level1">
+            <div class="game-header">
+                <h2 class="game-title">🔤 1. Unscramble the Words</h2>
+                <button class="back-btn" onclick="backToLevels()">← Back</button>
+            </div>
+            
+            <div class="info-box">
+                <strong>💡 Tip:</strong> Rearrange the letters to find the correct word. Click on any word to hear it! 🔊
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar"><div class="progress-fill" id="progress1" style="width:0%"></div></div>
+                <div class="progress-text"><span id="progressText1">0/8</span></div>
+            </div>
+
+            <div class="unscramble-grid" id="unscrambleGrid"></div>
+        </div>
+
+        <!-- Level 2: Complete with Found Words -->
+        <div class="game-section" id="level2">
+            <div class="game-header">
+                <h2 class="game-title">✍️ 2. Complete the Sentences</h2>
+                <button class="back-btn" onclick="backToLevels()">← Back</button>
+            </div>
+            
+            <div class="info-box">
+                <strong>💡 Tip:</strong> Drag the correct word to complete each sentence. 🔊
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar"><div class="progress-fill" id="progress2" style="width:0%"></div></div>
+                <div class="progress-text"><span id="progressText2">0/8</span></div>
+            </div>
+
+            <div class="answer-bank" id="answerBank2">
+                <h4>📦 Word Bank:</h4>
+                <div class="answer-chips" id="answerChips2"></div>
+            </div>
+
+            <div class="sentence-grid" id="sentenceGrid2"></div>
+        </div>
+
+        <!-- Level 3: Word Bank B -->
+        <div class="game-section" id="level3">
+            <div class="game-header">
+                <h2 class="game-title">📝 3. Complete with Word Bank</h2>
+                <button class="back-btn" onclick="backToLevels()">← Back</button>
+            </div>
+            
+            <div class="info-box">
+                <strong>💡 Tip:</strong> Choose the right word from the bank to complete each sentence. 🔊
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar"><div class="progress-fill" id="progress3" style="width:0%"></div></div>
+                <div class="progress-text"><span id="progressText3">0/8</span></div>
+            </div>
+
+            <div class="answer-bank" id="answerBank3">
+                <h4>📦 Word Bank:</h4>
+                <div class="answer-chips" id="answerChips3"></div>
+            </div>
+
+            <div class="sentence-grid" id="sentenceGrid3"></div>
+        </div>
+
+        <!-- Level 4: Match Phrases -->
+        <div class="game-section" id="level4">
+            <div class="game-header">
+                <h2 class="game-title">🔗 4. Match the Phrases</h2>
+                <button class="back-btn" onclick="backToLevels()">← Back</button>
+            </div>
+            
+            <div class="info-box">
+                <strong>💡 Tip:</strong> Drag the phrase endings to match with the correct verbs. 🔊
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar"><div class="progress-fill" id="progress4" style="width:0%"></div></div>
+                <div class="progress-text"><span id="progressText4">0/8</span></div>
+            </div>
+
+            <div class="match-container">
+                <div class="match-column">
+                    <h4>🎯 Phrase Endings</h4>
+                    <div id="phraseEndings"></div>
+                </div>
+                <div class="match-column">
+                    <h4>📝 Verbs</h4>
+                    <div id="verbsList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Level 5: Activities Word Bank -->
+        <div class="game-section" id="level5">
+            <div class="game-header">
+                <h2 class="game-title">💬 5. Complete with Activities</h2>
+                <button class="back-btn" onclick="backToLevels()">← Back</button>
+            </div>
+            
+            <div class="info-box">
+                <strong>💡 Tip:</strong> Complete the sentences with the correct activity words. 🔊
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar"><div class="progress-fill" id="progress5" style="width:0%"></div></div>
+                <div class="progress-text"><span id="progressText5">0/8</span></div>
+            </div>
+
+            <div class="answer-bank" id="answerBank5">
+                <h4>📦 Word Bank:</h4>
+                <div class="answer-chips" id="answerChips5"></div>
+            </div>
+
+            <div class="sentence-grid" id="sentenceGrid5"></div>
+        </div>
+    </div>
+
+    <!-- Robot -->
+    <div class="robot-container">
+        <div class="title">🤖 Robot</div>
+        <div class="robot-display">
+            <svg class="robot-part r-antenna" id="r-antenna" viewBox="0 0 15 20">
+                <circle cx="7.5" cy="4" r="3" fill="#FFD600"/>
+                <rect x="6" y="7" width="3" height="13" fill="#90A4AE"/>
+            </svg>
+            <svg class="robot-part r-head" id="r-head" viewBox="0 0 40 40">
+                <rect x="2" y="5" width="36" height="30" rx="5" fill="#37474F"/>
+                <rect x="7" y="12" width="10" height="8" rx="2" fill="#00E676"/>
+                <rect x="23" y="12" width="10" height="8" rx="2" fill="#00E676"/>
+                <rect x="12" y="25" width="16" height="4" rx="2" fill="#FF6B35"/>
+            </svg>
+            <svg class="robot-part r-body" id="r-body" viewBox="0 0 50 50">
+                <rect x="5" y="2" width="40" height="46" rx="8" fill="#455A64"/>
+                <rect x="12" y="10" width="26" height="15" rx="3" fill="#263238"/>
+            </svg>
+            <svg class="robot-part r-heart" id="r-heart" viewBox="0 0 20 20">
+                <path d="M10 18 L2 10 Q0 5, 5 4 Q10 2, 10 7 Q10 2, 15 4 Q20 5, 18 10 Z" fill="#FF1744"/>
+            </svg>
+            <svg class="robot-part r-arm-l" id="r-arm-l" viewBox="0 0 20 40">
+                <rect x="5" y="0" width="10" height="30" rx="4" fill="#546E7A"/>
+                <circle cx="10" cy="35" r="6" fill="#78909C"/>
+            </svg>
+            <svg class="robot-part r-arm-r" id="r-arm-r" viewBox="0 0 20 40">
+                <rect x="5" y="0" width="10" height="30" rx="4" fill="#546E7A"/>
+                <circle cx="10" cy="35" r="6" fill="#78909C"/>
+            </svg>
+            <svg class="robot-part r-leg-l" id="r-leg-l" viewBox="0 0 18 45">
+                <rect x="2" y="0" width="14" height="35" rx="4" fill="#607D8B"/>
+                <rect x="0" y="35" width="18" height="10" rx="3" fill="#455A64"/>
+            </svg>
+            <svg class="robot-part r-leg-r" id="r-leg-r" viewBox="0 0 18 45">
+                <rect x="2" y="0" width="14" height="35" rx="4" fill="#607D8B"/>
+                <rect x="0" y="35" width="18" height="10" rx="3" fill="#455A64"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal-content">
+            <h2>🎉 Well Done!</h2>
+            <p>You completed this level!</p>
+            <div class="stats">
+                <div><div class="stat-value" id="modalCorrect">0</div><div class="stat-label">Correct</div></div>
+                <div><div class="stat-value" id="modalWrong">0</div><div class="stat-label">Wrong</div></div>
+            </div>
+            <button class="modal-btn primary" onclick="backToLevels()">Choose Another Level</button>
+            <button class="modal-btn secondary" onclick="restartLevel()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let currentLevel = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let robotParts = 0;
+        const robotPartIds = ['r-head', 'r-body', 'r-arm-l', 'r-arm-r', 'r-leg-l', 'r-leg-r', 'r-antenna', 'r-heart'];
+        let levelProgress = {};
+        let draggedElement = null;
+
+        // Level 1 Data - Unscramble
+        const unscrambleData = [
+            { scrambled: 'oolbagsch', answer: 'schoolbag', hint: 'You carry books in it' },
+            { scrambled: 'itdigal camera', answer: 'digital camera', hint: 'For taking photos' },
+            { scrambled: 'tcwah', answer: 'watch', hint: 'It tells the time' },
+            { scrambled: 'lerolr teskas', answer: 'roller skates', hint: 'Wheels on your feet' },
+            { scrambled: 'ssglaes', answer: 'glasses', hint: 'Help you see better' },
+            { scrambled: 'inetrars', answer: 'trainers', hint: 'Sports shoes' },
+            { scrambled: 'dbahang', answer: 'handbag', hint: 'Ladies carry it' },
+            { scrambled: 'toplap', answer: 'laptop', hint: 'Portable computer' }
+        ];
+
+        // Level 2 Data - Sentences A
+        const sentencesA = [
+            { text: 'How many books have you got in your', answer: 'schoolbag', speech: 'How many books have you got in your schoolbag?' },
+            { text: 'I want to go to the big park and take some photos with my new', answer: 'digital camera', speech: 'I want to take some photos with my new digital camera.' },
+            { text: "I can't tell you the time because I haven't got a", answer: 'watch', speech: "I can't tell the time because I haven't got a watch." },
+            { text: "Judy's mother wants to buy a new pair of", answer: 'roller skates', afterText: 'for her.', speech: "Judy's mother wants to buy roller skates for her." },
+            { text: 'My son needs to wear', answer: 'glasses', afterText: 'because he has got a problem with his eyes.', speech: 'My son needs to wear glasses.' },
+            { text: 'Have you got', answer: 'trainers', afterText: 'for jogging?', speech: 'Have you got trainers for jogging?' },
+            { text: 'My sister has got a fashionable', answer: 'handbag', speech: 'My sister has got a fashionable handbag.' },
+            { text: "She hasn't got a", answer: 'laptop', speech: "She hasn't got a laptop." }
+        ];
+
+        // Level 3 Data - Word Bank B
+        const wordBankB = ['watch', 'cap', 'sword', 'scooter', 'handbag', 'trainers', 'glasses', 'puppet'];
+        const sentencesB = [
+            { text: "My first toy is a silver", answer: 'sword', afterText: ". It's long, but not sharp.", speech: "My first toy is a silver sword." },
+            { text: 'You need to wear a helmet before you ride your', answer: 'scooter', speech: 'You need to wear a helmet before you ride your scooter.' },
+            { text: 'Can you make your', answer: 'puppet', afterText: 'talk?', speech: 'Can you make your puppet talk?' },
+            { text: 'Do you keep your wallet in your', answer: 'handbag', speech: 'Do you keep your wallet in your handbag?' },
+            { text: "I can't see anything without my", answer: 'glasses', speech: "I can't see anything without my glasses." },
+            { text: "Jessica wants to go running, but she can't find her", answer: 'trainers', speech: "Jessica can't find her trainers." },
+            { text: "It's sunny outside. Wear a", answer: 'cap', afterText: 'to protect your head.', speech: "Wear a cap to protect your head." },
+            { text: "I'm not wearing my", answer: 'watch', afterText: "today. What's the time?", speech: "I'm not wearing my watch today." }
+        ];
+
+        // Level 4 Data - Match Phrases
+        const matchData = [
+            { verb: 'listen', ending: 'to music', full: 'listen to music' },
+            { verb: 'have', ending: 'a snack', full: 'have a snack' },
+            { verb: 'go', ending: 'for a walk', full: 'go for a walk' },
+            { verb: 'play', ending: 'chess', full: 'play chess' },
+            { verb: 'read', ending: 'comics', full: 'read comics' },
+            { verb: 'take', ending: 'photos', full: 'take photos' },
+            { verb: 'surf', ending: 'the Net', full: 'surf the Net' },
+            { verb: 'watch', ending: 'TV', full: 'watch TV' }
+        ];
+
+        // Level 5 Data - Activities
+        const wordBank5 = ['winner', 'weather', 'online', 'cinema', 'remote control', 'skateboard', 'snowballs', 'scorpions'];
+        const sentences5 = [
+            { text: 'Jack is the', answer: 'winner', afterText: 'of the swimming competition.', speech: 'Jack is the winner of the swimming competition.' },
+            { text: "I don't go out in cold", answer: 'weather', speech: "I don't go out in cold weather." },
+            { text: "Tracy hasn't got a computer to go", answer: 'online', speech: "Tracy hasn't got a computer to go online." },
+            { text: "Let's go to the", answer: 'cinema', afterText: 'and see a film tomorrow!', speech: "Let's go to the cinema and see a film!" },
+            { text: 'I want to watch television. Where is the', answer: 'remote control', speech: 'Where is the remote control?' },
+            { text: 'You need to wear a helmet before you', answer: 'skateboard', speech: 'You need to wear a helmet before you skateboard.' },
+            { text: 'I love playing', answer: 'snowballs', afterText: 'with my brother in winter.', speech: 'I love playing snowballs with my brother.' },
+            { text: 'Are', answer: 'scorpions', afterText: 'dangerous animals?', speech: 'Are scorpions dangerous animals?' }
+        ];
+
+        // Helper Functions
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function updateScore() {
+            document.getElementById('correctScore').textContent = correctCount;
+            document.getElementById('wrongScore').textContent = wrongCount;
+            document.getElementById('robotParts').textContent = robotParts + '/8';
+        }
+
+        function addRobotPart() {
+            if (robotParts < robotPartIds.length) {
+                document.getElementById(robotPartIds[robotParts]).classList.add('active');
+                robotParts++;
+                updateScore();
+            }
+        }
+
+        function removeRobotPart() {
+            if (robotParts > 0) {
+                robotParts--;
+                const part = document.getElementById(robotPartIds[robotParts]);
+                part.classList.add('explode');
+                setTimeout(() => part.classList.remove('active', 'explode'), 800);
+                updateScore();
+            }
+        }
+
+        function playSound(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                if (type === 'correct') {
+                    osc.frequency.setValueAtTime(523, ctx.currentTime);
+                    osc.frequency.setValueAtTime(659, ctx.currentTime + 0.1);
+                    osc.frequency.setValueAtTime(784, ctx.currentTime + 0.2);
+                } else {
+                    osc.frequency.setValueAtTime(200, ctx.currentTime);
+                    osc.frequency.setValueAtTime(150, ctx.currentTime + 0.15);
+                }
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } catch(e) {}
+        }
+
+        function createConfetti() {
+            const colors = ['#FF6B35', '#00D9FF', '#00E676', '#FFD600', '#7B2CBF'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const c = document.createElement('div');
+                    c.className = 'confetti';
+                    c.style.left = Math.random() * 100 + 'vw';
+                    c.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    c.style.width = (5 + Math.random() * 10) + 'px';
+                    c.style.height = (5 + Math.random() * 10) + 'px';
+                    document.body.appendChild(c);
+                    setTimeout(() => c.remove(), 3000);
+                }, i * 50);
+            }
+        }
+
+        function updateProgress(level, completed, total) {
+            document.getElementById('progress' + level).style.width = (completed / total * 100) + '%';
+            document.getElementById('progressText' + level).textContent = completed + '/' + total;
+            if (completed === total) setTimeout(() => showCompletion(), 500);
+        }
+
+        function showCompletion() {
+            document.getElementById('modalCorrect').textContent = correctCount;
+            document.getElementById('modalWrong').textContent = wrongCount;
+            document.getElementById('modal').classList.add('show');
+            speak('Congratulations! Well done!');
+            createConfetti();
+        }
+
+        function startLevel(level) {
+            currentLevel = level;
+            document.getElementById('levelSelect').style.display = 'none';
+            document.querySelectorAll('.game-section').forEach(s => s.classList.remove('active'));
+            document.getElementById('level' + level).classList.add('active');
+
+            switch(level) {
+                case 1: initLevel1(); break;
+                case 2: initLevel2(); break;
+                case 3: initLevel3(); break;
+                case 4: initLevel4(); break;
+                case 5: initLevel5(); break;
+            }
+        }
+
+        function backToLevels() {
+            document.getElementById('modal').classList.remove('show');
+            document.querySelectorAll('.game-section').forEach(s => s.classList.remove('active'));
+            document.getElementById('levelSelect').style.display = 'block';
+        }
+
+        function restartLevel() {
+            document.getElementById('modal').classList.remove('show');
+            startLevel(currentLevel);
+        }
+
+        // Level 1: Unscramble
+        function initLevel1() {
+            levelProgress[1] = { completed: 0, total: 8 };
+            const grid = document.getElementById('unscrambleGrid');
+            grid.innerHTML = '';
+            
+            unscrambleData.forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = 'unscramble-item';
+                div.innerHTML = `
+                    <div class="scrambled-word">${item.scrambled}</div>
+                    <div class="unscramble-hint">💡 ${item.hint}</div>
+                    <input type="text" class="unscramble-input" id="unsc${i}" data-answer="${item.answer}" placeholder="Type the word...">
+                `;
+                grid.appendChild(div);
+                
+                setTimeout(() => {
+                    const input = document.getElementById('unsc' + i);
+                    input.addEventListener('keyup', e => { if (e.key === 'Enter') checkUnscramble(i); });
+                    input.addEventListener('blur', () => checkUnscramble(i));
+                }, 100);
+            });
+            
+            updateProgress(1, 0, 8);
+        }
+
+        function checkUnscramble(i) {
+            const input = document.getElementById('unsc' + i);
+            const item = unscrambleData[i];
+            if (input.classList.contains('correct')) return;
+            
+            if (input.value.trim().toLowerCase() === item.answer.toLowerCase()) {
+                input.classList.remove('wrong');
+                input.classList.add('correct');
+                input.disabled = true;
+                correctCount++;
+                playSound('correct');
+                addRobotPart();
+                showToast('Correct! ' + item.answer, 'success');
+                speak(item.answer);
+                levelProgress[1].completed++;
+                updateProgress(1, levelProgress[1].completed, 8);
+            } else if (input.value.trim()) {
+                if (!input.classList.contains('wrong')) {
+                    input.classList.add('wrong');
+                    wrongCount++;
+                    playSound('wrong');
+                    removeRobotPart();
+                    showToast('Wrong! Try again.', 'error');
+                }
+                setTimeout(() => input.classList.remove('wrong'), 1500);
+            }
+            updateScore();
+        }
+
+        // Level 2: Sentences A
+        function initLevel2() {
+            levelProgress[2] = { completed: 0, total: 8 };
+            const chips = document.getElementById('answerChips2');
+            const grid = document.getElementById('sentenceGrid2');
+            
+            const answers = unscrambleData.map(d => d.answer);
+            const shuffled = [...answers].sort(() => Math.random() - 0.5);
+            
+            chips.innerHTML = '';
+            shuffled.forEach((ans, i) => {
+                const chip = document.createElement('div');
+                chip.className = 'answer-chip';
+                chip.draggable = true;
+                chip.dataset.answer = ans;
+                chip.id = 'chip2-' + i;
+                chip.textContent = ans;
+                chip.addEventListener('dragstart', e => { draggedElement = e.target; e.target.style.opacity = '0.5'; });
+                chip.addEventListener('dragend', e => e.target.style.opacity = '1');
+                chips.appendChild(chip);
+            });
+            
+            grid.innerHTML = '';
+            sentencesA.forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = 'sentence-item';
+                div.innerHTML = `
+                    <div class="sentence-text">
+                        ${item.text} 
+                        <span class="sentence-blank" data-answer="${item.answer}" data-speech="${item.speech}" id="blank2-${i}">
+                            <span class="blank-text">?</span>
+                            <button class="remove-btn" onclick="removeBlank2(${i})">✕</button>
+                        </span>
+                        ${item.afterText || ''}
+                    </div>
+                `;
+                grid.appendChild(div);
+                
+                setTimeout(() => {
+                    const blank = document.getElementById('blank2-' + i);
+                    blank.addEventListener('dragover', e => { e.preventDefault(); if (!blank.classList.contains('correct')) blank.classList.add('drag-over'); });
+                    blank.addEventListener('dragleave', () => blank.classList.remove('drag-over'));
+                    blank.addEventListener('drop', e => handleBlankDrop(e, blank, 2));
+                }, 100);
+            });
+            
+            updateProgress(2, 0, 8);
+        }
+
+        function handleBlankDrop(e, blank, level) {
+            e.preventDefault();
+            blank.classList.remove('drag-over');
+            if (!draggedElement || blank.classList.contains('correct')) return;
+            
+            if (blank.classList.contains('filled')) {
+                const prev = blank.dataset.chipId;
+                if (prev) document.getElementById(prev)?.classList.remove('used');
+            }
+            
+            blank.querySelector('.blank-text').textContent = draggedElement.dataset.answer;
+            blank.classList.add('filled');
+            blank.dataset.chipId = draggedElement.id;
+            draggedElement.classList.add('used');
+            
+            if (draggedElement.dataset.answer === blank.dataset.answer) {
+                blank.classList.add('correct');
+                correctCount++;
+                playSound('correct');
+                addRobotPart();
+                showToast('Correct!', 'success');
+                speak(blank.dataset.speech);
+                levelProgress[level].completed++;
+                updateProgress(level, levelProgress[level].completed, 8);
+            } else {
+                wrongCount++;
+                playSound('wrong');
+                removeRobotPart();
+                showToast('Wrong!', 'error');
+            }
+            updateScore();
+        }
+
+        function removeBlank2(i) {
+            const blank = document.getElementById('blank2-' + i);
+            if (blank.classList.contains('correct')) return;
+            const chipId = blank.dataset.chipId;
+            if (chipId) document.getElementById(chipId)?.classList.remove('used');
+            blank.querySelector('.blank-text').textContent = '?';
+            blank.classList.remove('filled');
+            blank.dataset.chipId = '';
+        }
+
+        // Level 3: Word Bank B
+        function initLevel3() {
+            levelProgress[3] = { completed: 0, total: 8 };
+            const chips = document.getElementById('answerChips3');
+            const grid = document.getElementById('sentenceGrid3');
+            
+            const shuffled = [...wordBankB].sort(() => Math.random() - 0.5);
+            
+            chips.innerHTML = '';
+            shuffled.forEach((ans, i) => {
+                const chip = document.createElement('div');
+                chip.className = 'answer-chip';
+                chip.draggable = true;
+                chip.dataset.answer = ans;
+                chip.id = 'chip3-' + i;
+                chip.textContent = ans;
+                chip.addEventListener('dragstart', e => { draggedElement = e.target; e.target.style.opacity = '0.5'; });
+                chip.addEventListener('dragend', e => e.target.style.opacity = '1');
+                chips.appendChild(chip);
+            });
+            
+            grid.innerHTML = '';
+            sentencesB.forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = 'sentence-item';
+                div.innerHTML = `
+                    <div class="sentence-text">
+                        ${item.text} 
+                        <span class="sentence-blank" data-answer="${item.answer}" data-speech="${item.speech}" id="blank3-${i}">
+                            <span class="blank-text">?</span>
+                            <button class="remove-btn" onclick="removeBlank3(${i})">✕</button>
+                        </span>
+                        ${item.afterText || ''}
+                    </div>
+                `;
+                grid.appendChild(div);
+                
+                setTimeout(() => {
+                    const blank = document.getElementById('blank3-' + i);
+                    blank.addEventListener('dragover', e => { e.preventDefault(); if (!blank.classList.contains('correct')) blank.classList.add('drag-over'); });
+                    blank.addEventListener('dragleave', () => blank.classList.remove('drag-over'));
+                    blank.addEventListener('drop', e => handleBlankDrop(e, blank, 3));
+                }, 100);
+            });
+            
+            updateProgress(3, 0, 8);
+        }
+
+        function removeBlank3(i) {
+            const blank = document.getElementById('blank3-' + i);
+            if (blank.classList.contains('correct')) return;
+            const chipId = blank.dataset.chipId;
+            if (chipId) document.getElementById(chipId)?.classList.remove('used');
+            blank.querySelector('.blank-text').textContent = '?';
+            blank.classList.remove('filled');
+            blank.dataset.chipId = '';
+        }
+
+        // Level 4: Match Phrases
+        function initLevel4() {
+            levelProgress[4] = { completed: 0, total: 8 };
+            const endingsDiv = document.getElementById('phraseEndings');
+            const verbsDiv = document.getElementById('verbsList');
+            
+            endingsDiv.innerHTML = '';
+            verbsDiv.innerHTML = '';
+            
+            const shuffledEndings = [...matchData].sort(() => Math.random() - 0.5);
+            
+            shuffledEndings.forEach((item, i) => {
+                const endingItem = document.createElement('div');
+                endingItem.className = 'match-item';
+                endingItem.draggable = true;
+                endingItem.dataset.ending = item.ending;
+                endingItem.dataset.verb = item.verb;
+                endingItem.textContent = item.ending;
+                endingItem.addEventListener('dragstart', e => { draggedElement = e.target; e.target.classList.add('dragging'); });
+                endingItem.addEventListener('dragend', e => e.target.classList.remove('dragging'));
+                endingsDiv.appendChild(endingItem);
+            });
+            
+            matchData.forEach((item, i) => {
+                const dropZone = document.createElement('div');
+                dropZone.className = 'match-drop';
+                dropZone.dataset.verb = item.verb;
+                dropZone.dataset.full = item.full;
+                dropZone.innerHTML = `<span class="verb" onclick="speak('${item.verb}')">${item.verb}</span> <span class="completion">+ ?</span>`;
+                dropZone.addEventListener('dragover', e => { e.preventDefault(); if (!dropZone.classList.contains('matched')) dropZone.classList.add('drag-over'); });
+                dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+                dropZone.addEventListener('drop', e => handleMatchDrop(e, dropZone, item));
+                verbsDiv.appendChild(dropZone);
+            });
+            
+            updateProgress(4, 0, 8);
+        }
+
+        function handleMatchDrop(e, zone, item) {
+            e.preventDefault();
+            zone.classList.remove('drag-over');
+            if (!draggedElement || zone.classList.contains('matched')) return;
+            
+            if (draggedElement.dataset.verb === item.verb) {
+                zone.classList.add('matched');
+                zone.innerHTML = `<span class="verb">${item.verb}</span> <span class="completion" style="color:var(--success)">${item.ending}</span>`;
+                draggedElement.classList.add('matched');
+                draggedElement.draggable = false;
+                correctCount++;
+                playSound('correct');
+                addRobotPart();
+                showToast('Correct!', 'success');
+                speak(item.full);
+                levelProgress[4].completed++;
+                updateProgress(4, levelProgress[4].completed, 8);
+            } else {
+                wrongCount++;
+                playSound('wrong');
+                removeRobotPart();
+                showToast('Wrong!', 'error');
+            }
+            updateScore();
+        }
+
+        // Level 5: Activities
+        function initLevel5() {
+            levelProgress[5] = { completed: 0, total: 8 };
+            const chips = document.getElementById('answerChips5');
+            const grid = document.getElementById('sentenceGrid5');
+            
+            const shuffled = [...wordBank5].sort(() => Math.random() - 0.5);
+            
+            chips.innerHTML = '';
+            shuffled.forEach((ans, i) => {
+                const chip = document.createElement('div');
+                chip.className = 'answer-chip';
+                chip.draggable = true;
+                chip.dataset.answer = ans;
+                chip.id = 'chip5-' + i;
+                chip.textContent = ans;
+                chip.addEventListener('dragstart', e => { draggedElement = e.target; e.target.style.opacity = '0.5'; });
+                chip.addEventListener('dragend', e => e.target.style.opacity = '1');
+                chips.appendChild(chip);
+            });
+            
+            grid.innerHTML = '';
+            sentences5.forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = 'sentence-item';
+                div.innerHTML = `
+                    <div class="sentence-text">
+                        ${item.text} 
+                        <span class="sentence-blank" data-answer="${item.answer}" data-speech="${item.speech}" id="blank5-${i}">
+                            <span class="blank-text">?</span>
+                            <button class="remove-btn" onclick="removeBlank5(${i})">✕</button>
+                        </span>
+                        ${item.afterText || ''}
+                    </div>
+                `;
+                grid.appendChild(div);
+                
+                setTimeout(() => {
+                    const blank = document.getElementById('blank5-' + i);
+                    blank.addEventListener('dragover', e => { e.preventDefault(); if (!blank.classList.contains('correct')) blank.classList.add('drag-over'); });
+                    blank.addEventListener('dragleave', () => blank.classList.remove('drag-over'));
+                    blank.addEventListener('drop', e => handleBlankDrop(e, blank, 5));
+                }, 100);
+            });
+            
+            updateProgress(5, 0, 8);
+        }
+
+        function removeBlank5(i) {
+            const blank = document.getElementById('blank5-' + i);
+            if (blank.classList.contains('correct')) return;
+            const chipId = blank.dataset.chipId;
+            if (chipId) document.getElementById(chipId)?.classList.remove('used');
+            blank.querySelector('.blank-text').textContent = '?';
+            blank.classList.remove('filled');
+            blank.dataset.chipId = '';
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => updateScore());
+    </script>
+</body>
+</html>
